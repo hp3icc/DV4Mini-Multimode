@@ -18,7 +18,7 @@
 #   ./dv4mini-update.sh --uhf            # DV4mini de 70 cm (UHF, 431-471 MHz)
 #   ./dv4mini-update.sh --vhf            # DV4mini de 2 m (VHF, 136-174 MHz)
 #   ./dv4mini-update.sh --japan          # variante Japón (hasta 440 MHz)
-#   ./dv4mini-update.sh --version v1.6.8 # una versión concreta
+#   ./dv4mini-update.sh --version v1.6.9 # una versión concreta
 #   ./dv4mini-update.sh --stock          # volver al firmware original V01.77
 #   ./dv4mini-update.sh --identify       # solo mostrar qué tiene el stick
 #   ./dv4mini-update.sh -d /dev/ttyACM1  # indicar el puerto
