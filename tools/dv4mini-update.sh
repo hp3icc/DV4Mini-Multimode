@@ -23,6 +23,7 @@
 #   ./dv4mini-update.sh --identify       # solo mostrar qué tiene el stick
 #   ./dv4mini-update.sh -d /dev/ttyACM1  # indicar el puerto
 #   ./dv4mini-update.sh -y               # sin pedir confirmación
+#   ./dv4mini-update.sh --reinstall      # volver a flashear aunque ya tenga esa versión
 #   ./dv4mini-update.sh --uhf --force    # forzar UHF aunque el stick tenga firmware VHF
 #   ./dv4mini-update.sh --vhf --force    # forzar VHF aunque el stick tenga firmware UHF
 #   ./dv4mini-update.sh --repo MW0MWZ/DV4Mini-Multimode   # otro repositorio
@@ -45,12 +46,13 @@ ONLY_IDENTIFY=0
 STOP_SERVICE=""
 START_AFTER=0
 FORCE=0
+REINSTALL=0
 
 log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 # ---------------------------------------------------------------- argumentos
 while [ $# -gt 0 ]; do
@@ -67,6 +69,7 @@ while [ $# -gt 0 ]; do
     --stop)        shift; STOP_SERVICE="${1:?falta el servicio}" ;;
     --start-after) START_AFTER=1 ;;
     --force)       FORCE=1 ;;
+    --reinstall)   REINSTALL=1 ;;
     -h|--help)     usage ;;
     *)             die "opción desconocida: $1 (usa --help)" ;;
   esac
@@ -202,6 +205,18 @@ if [ "$VARIANT" != "stock" ] && [ -n "$STICK_BAND" ] && [ "$FORCE" -eq 0 ]; then
   fi
   if [ "$STICK_BAND" != "vhf" ] && [ "$VARIANT" = "vhf" ]; then
     die "el stick tiene firmware UHF y elegiste --vhf. Si de verdad es un DV4mini de 2 m usa --vhf --force."
+  fi
+fi
+
+# ¿Ya tiene esta versión y esta banda? Entonces no hay nada que hacer
+if [ "$VARIANT" != "stock" ] && [ "$REINSTALL" -eq 0 ] && [ "$FORCE" -eq 0 ]; then
+  WANT_BAND="uhf"
+  [ "$VARIANT" = "vhf" ] && WANT_BAND="vhf"
+  [ "$VARIANT" = "japan" ] && WANT_BAND="japan"
+  if [ "$STICK_BAND" = "$WANT_BAND" ] && grep -q "MMDVM_HS-${VERSION} " <<<"$CURRENT"; then
+    log "El stick ya tiene ${VERSION} (${WANT_BAND}). No se flashea nada."
+    log "Para volver a flashearlo igualmente usa --reinstall."
+    exit 0
   fi
 fi
 
