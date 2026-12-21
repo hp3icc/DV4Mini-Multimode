@@ -149,7 +149,7 @@ UARTSpeed=115200
 ```
 
 The stick reports itself as
-`MMDVM_HS-v1.6.5 <date> 14.7456MHz ADF7021 DV4mini FW by MW0MWZ ...`.
+`MMDVM_HS-v1.6.6 <date> 14.7456MHz ADF7021 DV4mini FW by MW0MWZ ...`.
 
 dPMR needs an MMDVM-Host with dPMR support.
 
