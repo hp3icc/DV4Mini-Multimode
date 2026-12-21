@@ -6,7 +6,7 @@
 #   firmware/build.sh             release image
 #   DEBUG=1 firmware/build.sh     release + diagnostic commands (see README)
 #   JAPAN=1 firmware/build.sh     channels capped at 440 MHz (Japan's band plan)
-#   VHF=1 firmware/build.sh       2 m (VHF) DV4mini: 144-148 MHz
+#   VHF=1 firmware/build.sh       2 m (VHF) DV4mini: 136-174 MHz
 #
 # Needs the AVR32 tool chain (see tools/README.md): avr32-gcc on PATH, or
 # AVR32_PREFIX pointing at its install prefix. If neither is found and Docker
@@ -57,7 +57,7 @@ fi
 
 rm -rf build
 mkdir -p build/modem
-printf '#define BUILD_DATE "%s"\n#define GIT_ID "%s"\n#define GITDATE BUILD_DATE\n#define GITVERSION GIT_ID\n#define DV4MINI_VERSION "1.6.7"\n' \
+printf '#define BUILD_DATE "%s"\n#define GIT_ID "%s"\n#define GITDATE BUILD_DATE\n#define GITVERSION GIT_ID\n#define DV4MINI_VERSION "1.6.8"\n' \
 	"$BUILD_DATE" "$GIT_ID" > build/version.h
 
 COMMON="-mpart=uc3b064 -Os -fno-strict-aliasing -ffunction-sections -fdata-sections -include build/version.h -Wall -Wextra $DEFS"

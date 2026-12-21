@@ -64,7 +64,7 @@ carries the build date and the Git commit, so commit before you build.
 |---|---|
 | `DEBUG=1` | Adds the diagnostic commands (`0xF1` board state, `0xF2` Rx/Tx switch timing) |
 | `JAPAN=1` | Caps channels at 440 MHz for Japan's band plan; the version string says `Japan` |
-| `VHF=1` | For the 2 m (VHF) DV4mini: 144-148 MHz, stock's VHF VCO set-up; the version string says `VHF` (experimental) |
+| `VHF=1` | For the 2 m (VHF) DV4mini: 136-174 MHz, stock's VHF VCO set-up; the version string says `VHF` |
 | `BUILD_DATE=YYYYMMDD`, `GIT_ID=abc1234` | Reproduce an earlier image byte for byte |
 
 ## 3. dv4flash

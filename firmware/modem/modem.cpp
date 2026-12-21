@@ -8,6 +8,7 @@
  *   Copyright (C) 2019 by Florian Wolters DF2ET
  *   Copyright (C) 2026 by Mike WG5EEK (DVMEGA-Multimode)
  *   Copyright (C) 2026 by MW0MWZ (DV4Mini-Multimode)
+ *   Copyright (C) 2026 by HP3ICC (VHF build, POCSAG frequency handling)
  *
  *   This program is free software; you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -257,7 +258,7 @@ static void status(){
 static void version(){
  // MMDVM_HS-style, as MMDVMCal and Pi-Star MCP expect of an MMDVM_HS
  // hotspot (MCP: the "MMDVM_HS-" prefix, "ADF7021" for a calibratable radio).
- static const char desc[] PROGMEM="MMDVM_HS-v" DV4MINI_VERSION " " GITDATE " 14.7456MHz ADF7021 DV4mini FW by MW0MWZ Lights ModeOffsets dPMR" REGION " GitID #" GITVERSION;
+ static const char desc[] PROGMEM="MMDVM_HS-v" DV4MINI_VERSION " " GITDATE " 14.7456MHz ADF7021 DV4mini FW by MW0MWZ, HP3ICC Lights ModeOffsets dPMR" REGION " GitID #" GITVERSION;
  modemOutput(0xe0);modemOutput(sizeof(desc)+3);modemOutput(0);modemOutput(1);
  for(uint8_t i=0;i<sizeof(desc)-1;i++)modemOutput(pgm_read_byte(desc+i));
 }

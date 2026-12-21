@@ -44,34 +44,29 @@ modem that MMDVM-Host drives like any other.
 
 ## Frequencies
 
-| | |
-|---|---|
-| Receive | 431.200 – 450.000 MHz |
-| Transmit | 431.100 – 450.000 MHz |
-| Refused | 435.000 – 438.000 MHz (satellite sub-band) |
+| Build | Receive | Transmit |
+|---|---|---|
+| UHF (normal) | 431.200 – 471.850 MHz | 431.100 – 471.850 MHz |
+| VHF (`-vhf`) | 136.000 – 174.000 MHz | 136.000 – 174.000 MHz |
+| Japan (`-japan`) | 431.200 – 440.000 MHz | 431.100 – 440.000 MHz |
 
-Frequencies outside these ranges, including those reached through mode
-offsets, are refused by the modem (NAK).
+This fork (HP3ICC) refuses no satellite sub-band and opens the limits to
+what the ADF7021 can tune, as HP3ICC's MMDVM_HS builds do: choosing a
+channel allowed by your licence and band plan is the operator's job.
+Frequencies the modem cannot tune, offsets included, are refused (NAK).
 
-**Why 431.2 MHz and not 430 or 420?** The ADF7021's specified tuning range
-on this board starts at 431 MHz. Below that, the stick's synthesiser
-wouldn't reliably lock in testing, possibly because of the board's design.
-Rather than risk an unlocked receiver or transmitter, the modem refuses
-the frequencies known to be troublesome. Receive sits 100 kHz higher than
-transmit because the receiver tunes 100 kHz below the channel.
-
-The top end is 450 MHz, the highest 70 cm frequency any country allocates
-to amateurs. **Japan:** the `-japan` firmware stops at 440 MHz instead, to
-fit the 430–440 MHz allocation there.
+The UHF lower edge stays at 431.1 MHz: below it the stick's PLL was
+measured unlocked. The UHF upper edge is the chip's (INTEGER_N 255). On the
+VHF board only 144 – 148 MHz (the stock firmware's range) has been checked
+on air: outside it, check PLL lock and BER (MMDVMCal) before transmitting.
 
 ## VHF (2 m) DV4mini — experimental
 
 This fork adds a build for the 2 m DV4mini, `dv4mini-multimode-<version>-vhf.fw2`
-(`VHF=1 firmware/build.sh`). It tunes 144.000 – 148.000 MHz with the VCO
-set-up the stock V01.77 firmware uses on that band (ADF7021 R1 `0x021F5041`:
-external-inductor VCO, VCO bias 3, RF divide-by-2) and refuses the
-145.800 – 146.000 MHz satellite sub-band, as MMDVM_HS does. The version
-string ends in `VHF`.
+(`VHF=1 firmware/build.sh`). It tunes 136.000 – 174.000 MHz with the VCO
+set-up the stock V01.77 firmware uses on 2 m (ADF7021 R1 `0x021F5041`:
+external-inductor VCO, VCO bias 3, RF divide-by-2). The version string
+ends in `VHF`.
 
 **Flash the VHF image only on a VHF stick, and the normal image only on a
 UHF stick.** The band is not detected: the filters and PA on each board
@@ -106,7 +101,7 @@ Each [release](../../releases) has the firmware and `dv4flash` ready to run:
 |---|---|
 | `dv4mini-multimode-<version>.fw2` | the stick |
 | `dv4mini-multimode-<version>-japan.fw2` | the stick, in Japan (up to 440 MHz) |
-| `dv4mini-multimode-<version>-vhf.fw2` | the 2 m (VHF) stick, 144–148 MHz (experimental) |
+| `dv4mini-multimode-<version>-vhf.fw2` | the 2 m (VHF) stick, 136–174 MHz |
 | `dv4flash-linux-armhf` | Raspberry Pi with a 32-bit OS, including Pi-Star |
 | `dv4flash-linux-aarch64` | 64-bit ARM Linux |
 | `dv4flash-linux-x86_64` | PC Linux |
@@ -149,7 +144,7 @@ UARTSpeed=115200
 ```
 
 The stick reports itself as
-`MMDVM_HS-v1.6.7 <date> 14.7456MHz ADF7021 DV4mini FW by MW0MWZ ...`.
+`MMDVM_HS-v1.6.8 <date> 14.7456MHz ADF7021 DV4mini FW by MW0MWZ, HP3ICC ...`.
 
 dPMR needs an MMDVM-Host with dPMR support.
 
@@ -168,6 +163,9 @@ tools/build.sh                                  # -> tools/build/dv4flash-linux-
 
 The DV4mini port, the radio and USB drivers, `dv4flash` and the build
 tooling are by **MW0MWZ**.
+
+The VHF (2 m) build, the open band limits, the POCSAG frequency handling
+and `tools/dv4mini-update.sh` in this fork are by **HP3ICC**.
 
 The modem's protocol layer is built on the work of others:
 

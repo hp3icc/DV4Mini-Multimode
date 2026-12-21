@@ -17,6 +17,7 @@
  * bias 9 uA (the recommended default), deviation from dev_hz.
  *
  * Copyright (C) 2026 MW0MWZ
+ * Copyright (C) 2026 HP3ICC (VHF build, open band limits)
  * SPDX-License-Identifier: GPL-2.0-only
  */
 #include "uc3b.h"
@@ -250,13 +251,15 @@ static int sw_r0(uint32_t word, int to_tx)
 /* 2 m board (VHF=1): the stock V01.77 firmware tunes 144-148 MHz with
  * R1 0x021F5041 (external-inductor VCO, VCO_BIAS 3, RF divide-by-2, the
  * same R 4 / PFD and the same N/FRAC formula as UHF), and the LO 100 kHz
- * under the channel. Channels 144.000-148.000 MHz, as stock and MMDVM_HS
- * (VHF1); the LO may sit 100 kHz under 144 MHz, as in stock. */
+ * under the channel. HP3ICC build: channels open to 136.000-174.000 MHz,
+ * as his MMDVM_HS builds. Only 144-148 MHz (stock's range) is verified
+ * on the stick: check PLL lock (DEBUG build, 0xF1 "lock") and BER before
+ * transmitting outside it. */
 #undef VCO_MIN_HZ
 #undef VCO_MAX_HZ
-#define VCO_MIN_HZ     143900000u
-#define VCO_MAX_HZ     148000000u
-#define TX_MIN_HZ      144000000u
+#define VCO_MIN_HZ     135900000u
+#define VCO_MAX_HZ     174000000u
+#define TX_MIN_HZ      136000000u
 #define LO_MIN_HZ      VCO_MIN_HZ
 #else
 #define TX_MIN_HZ      431100000u
@@ -297,35 +300,23 @@ static uint32_t r1_for(uint32_t vco_hz)
 #endif
 }
 
-#ifdef DV4MINI_VHF
-/* Satellite sub-band 145.8-146.0 MHz, refused as MMDVM_HS does (IO.h
- * BAN1). */
-#define SAT_MIN_HZ     145800000u
-#define SAT_MAX_HZ     146000000u
-#else
-/* Satellite sub-band 435-438 MHz (ISS etc.), refused as MMDVM_HS does
- * (IO.h BAN2). The 2 m board is the VHF=1 build. */
-#define SAT_MIN_HZ     435000000u
-#define SAT_MAX_HZ     438000000u
-#endif
-/* 450 MHz is the highest 70 cm frequency any country allocates to
- * amateurs: receive and transmit channels above it are refused, although
- * the chip tunes to 471.86 MHz. The Japan build (JAPAN=1) stops at
- * 440 MHz, the top of its 430-440 MHz allocation. */
+/* HP3ICC build: no satellite sub-bands are refused (MMDVM_HS BAN1/BAN2
+ * off, as his MMDVM_HS builds); the operator chooses the channel. UHF is
+ * open up to what the chip tunes (INTEGER_N 255: 471.86 MHz). The lower
+ * UHF edge stays at 431.1 MHz: below it the PLL was measured unlocked
+ * (above). The Japan build (JAPAN=1) still stops at 440 MHz. */
 #if defined(DV4MINI_VHF)
-#define BAND_MAX_HZ    148000000u
+#define BAND_MAX_HZ    VCO_MAX_HZ
 #elif defined(DV4MINI_JAPAN)
 #define BAND_MAX_HZ    440000000u
 #else
-#define BAND_MAX_HZ    450000000u
+#define BAND_MAX_HZ    VCO_MAX_HZ
 #endif
 
 int radio_r0(uint32_t hz, int rx, uint32_t *word)
 {
 	uint32_t lo = rx ? hz - IF_HZ : hz, n, rem, frac;
 
-	if (hz >= SAT_MIN_HZ && hz <= SAT_MAX_HZ)
-		return 0;
 	if (hz > BAND_MAX_HZ)
 		return 0;
 
