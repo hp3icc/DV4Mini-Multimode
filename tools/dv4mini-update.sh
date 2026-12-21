@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# dv4mini-update.sh - Actualiza el firmware del DV4mini (DV4Mini-Multimode)
+# dv4mini-update.sh - Actualiza el firmware del DV4mini (DV4Mini-Multimode, UHF y VHF)
+#
+# Repositorio: https://github.com/hp3icc/DV4Mini-Multimode
+# Instalación rápida:
+#   wget https://raw.githubusercontent.com/hp3icc/DV4Mini-Multimode/main/tools/dv4mini-update.sh
+#   chmod +x dv4mini-update.sh
 #
 # Detecta la arquitectura del equipo, descarga dv4flash y el firmware de la
 # release elegida (por defecto la última), verifica los SHA256 y flashea.
@@ -13,6 +18,7 @@
 #   ./dv4mini-update.sh --identify       # solo mostrar qué tiene el stick
 #   ./dv4mini-update.sh -d /dev/ttyACM1  # indicar el puerto
 #   ./dv4mini-update.sh -y               # sin pedir confirmación
+#   ./dv4mini-update.sh --force          # flashear aunque la banda no coincida
 #   ./dv4mini-update.sh --repo MW0MWZ/DV4Mini-Multimode   # otro repositorio
 #   ./dv4mini-update.sh --stop "mmdvmhost" --start-after
 #                                        # parar ese servicio antes y arrancarlo después
@@ -32,12 +38,13 @@ ASSUME_YES=0
 ONLY_IDENTIFY=0
 STOP_SERVICE=""
 START_AFTER=0
+FORCE=0
 
 log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 # ---------------------------------------------------------------- argumentos
 while [ $# -gt 0 ]; do
@@ -52,6 +59,7 @@ while [ $# -gt 0 ]; do
     -y|--yes)      ASSUME_YES=1 ;;
     --stop)        shift; STOP_SERVICE="${1:?falta el servicio}" ;;
     --start-after) START_AFTER=1 ;;
+    --force)       FORCE=1 ;;
     -h|--help)     usage ;;
     *)             die "opción desconocida: $1 (usa --help)" ;;
   esac
@@ -59,7 +67,7 @@ while [ $# -gt 0 ]; do
 done
 
 GH="https://github.com/${REPO}"
-STOCK_URL="https://raw.githubusercontent.com/MW0MWZ/DV4Mini-Multimode/main/stock-firmware/DV4mini_177.fw2"
+STOCK_URL="https://raw.githubusercontent.com/${REPO}/main/stock-firmware/DV4mini_177.fw2"
 
 # ---------------------------------------------------------------- utilidades
 if command -v wget >/dev/null 2>&1; then
@@ -113,7 +121,7 @@ if [ "$VERSION" = "latest" ]; then
     VERSION="$(sed -n 's/.*dv4mini-multimode-\(v[0-9][0-9.]*\)\.fw2.*/\1/p' /tmp/dv4-latest-sums 2>/dev/null | head -n1)"
     rm -f /tmp/dv4-latest-sums
   fi
-  [ -n "$VERSION" ] || die "no se pudo averiguar la última versión; usa --version vX.Y.Z"
+  [ -n "$VERSION" ] || die "no se encontró ninguna release en ${REPO}; usa --version vX.Y.Z o --repo MW0MWZ/DV4Mini-Multimode"
 fi
 log "Versión de la release: ${VERSION}"
 BASE="${GH}/releases/download/${VERSION}"
@@ -169,7 +177,18 @@ ARGS=()
 [ -n "$PORT" ] && ARGS+=(-d "$PORT")
 
 log "Estado actual del stick:"
-$SUDO "./${FLASHER}" ${ARGS[@]+"${ARGS[@]}"} identify || die "no se encontró el DV4mini (¿está conectado? ¿lo está usando MMDVMHost?)"
+CURRENT="$($SUDO "./${FLASHER}" ${ARGS[@]+"${ARGS[@]}"} identify 2>&1)" || { echo "$CURRENT"; die "no se encontró el DV4mini (¿está conectado? ¿lo está usando MMDVMHost?)"; }
+echo "$CURRENT"
+
+# Comprobación de banda: si el stick ya tiene este firmware, su versión dice si es VHF
+if [ "$VARIANT" != "stock" ] && [ "$FORCE" -eq 0 ] && grep -q "MMDVM firmware" <<<"$CURRENT"; then
+  if grep -q " VHF " <<<"$CURRENT" && [ "$VARIANT" != "vhf" ]; then
+    die "el stick tiene firmware VHF y elegiste UHF. Si es un DV4mini de 2 m usa --vhf (o --force si estás seguro)."
+  fi
+  if ! grep -q " VHF " <<<"$CURRENT" && [ "$VARIANT" = "vhf" ]; then
+    die "el stick tiene firmware UHF y elegiste --vhf. Úsalo solo en un DV4mini de 2 m (o --force si estás seguro)."
+  fi
+fi
 
 if [ "$ONLY_IDENTIFY" -eq 1 ]; then exit 0; fi
 
