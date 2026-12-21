@@ -316,9 +316,11 @@ static uint8_t freq(const uint8_t*p,uint8_t n){
  // the DVMEGA cannot tune only disables POCSAG, so the voice modes still work.
  pocHz=n>=14?le(p+10):txHz;
  if(!uhfReg0(pocHz,false,pocReg)){
-  // Only settings that work: an untunable POCSAG frequency is refused, as
-  // MMDVM_HS does, not quietly disabled.
-  pocReg=0;return 4;
+  // An untunable POCSAG frequency disables POCSAG only: the voice modes
+  // keep working. MMDVM-Host sends a fixed 433 MHz here when POCSAG is
+  // disabled, which the VHF build cannot tune; refusing the whole
+  // SET_FREQ would stop the host from starting at all.
+  pocReg=0;
  }
  return 0;}
 static uint8_t modeFor(uint8_t c){switch(c){case 0x10:case 0x11:case 0x13:return 1;case 0x18:case 0x1a:return 2;case 0x20:return 3;case 0x30:case 0x31:return 4;case 0x40:return 5;case 0x45:case 0x46:case 0x47:case 0x49:return 7;case 0x50:return 6;case 0x35:case 0x36:case 0x38:return 8;default:return 0;}}

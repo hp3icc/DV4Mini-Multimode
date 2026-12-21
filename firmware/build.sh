@@ -57,7 +57,7 @@ fi
 
 rm -rf build
 mkdir -p build/modem
-printf '#define BUILD_DATE "%s"\n#define GIT_ID "%s"\n#define GITDATE BUILD_DATE\n#define GITVERSION GIT_ID\n#define DV4MINI_VERSION "1.6.6"\n' \
+printf '#define BUILD_DATE "%s"\n#define GIT_ID "%s"\n#define GITDATE BUILD_DATE\n#define GITVERSION GIT_ID\n#define DV4MINI_VERSION "1.6.7"\n' \
 	"$BUILD_DATE" "$GIT_ID" > build/version.h
 
 COMMON="-mpart=uc3b064 -Os -fno-strict-aliasing -ffunction-sections -fdata-sections -include build/version.h -Wall -Wextra $DEFS"
