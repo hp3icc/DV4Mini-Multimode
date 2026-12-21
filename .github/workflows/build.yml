@@ -101,6 +101,8 @@ jobs:
           cp firmware/build/dv4mini-multimode.fw2 out/dv4mini-multimode-debug.fw2
           JAPAN=1 firmware/build.sh
           cp firmware/build/dv4mini-multimode.fw2 out/dv4mini-multimode-japan.fw2
+          VHF=1 firmware/build.sh
+          cp firmware/build/dv4mini-multimode.fw2 out/dv4mini-multimode-vhf.fw2
       - uses: actions/upload-artifact@v7
         with:
           retention-days: 7
@@ -191,6 +193,8 @@ jobs:
             rel/dv4mini-multimode-${GITHUB_REF_NAME}-debug.fw2
           cp art/firmware/dv4mini-multimode-japan.fw2 \
             rel/dv4mini-multimode-${GITHUB_REF_NAME}-japan.fw2
+          cp art/firmware/dv4mini-multimode-vhf.fw2 \
+            rel/dv4mini-multimode-${GITHUB_REF_NAME}-vhf.fw2
           cp art/dv4flash-*/dv4flash-* rel/
           chmod +x rel/dv4flash-linux-*
           (cd rel && sha256sum * > SHA256SUMS)

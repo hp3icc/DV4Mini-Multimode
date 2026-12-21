@@ -6,6 +6,7 @@
 #   firmware/build.sh             release image
 #   DEBUG=1 firmware/build.sh     release + diagnostic commands (see README)
 #   JAPAN=1 firmware/build.sh     channels capped at 440 MHz (Japan's band plan)
+#   VHF=1 firmware/build.sh       2 m (VHF) DV4mini: 144-148 MHz
 #
 # Needs the AVR32 tool chain (see tools/README.md): avr32-gcc on PATH, or
 # AVR32_PREFIX pointing at its install prefix. If neither is found and Docker
@@ -22,6 +23,7 @@ BUILD_DATE=${BUILD_DATE:-$(date -u +%Y%m%d)}
 GIT_ID=${GIT_ID:-$(git rev-parse --short=7 HEAD 2>/dev/null || echo 0000000)}
 DEBUG=${DEBUG:-0}
 JAPAN=${JAPAN:-0}
+VHF=${VHF:-0}
 IMAGE=dv4-avr32:4.4.7
 
 [ -n "${AVR32_PREFIX:-}" ] && PATH="$AVR32_PREFIX/bin:$PATH"
@@ -32,7 +34,7 @@ if ! command -v avr32-gcc >/dev/null 2>&1; then
 		echo "avr32-gcc not found: building in Docker image $IMAGE"
 		exec docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/w" -w /w \
 			-e IN_DOCKER=1 -e BUILD_DATE="$BUILD_DATE" -e GIT_ID="$GIT_ID" \
-			-e DEBUG="$DEBUG" -e JAPAN="$JAPAN" "$IMAGE" sh ./build.sh
+			-e DEBUG="$DEBUG" -e JAPAN="$JAPAN" -e VHF="$VHF" "$IMAGE" sh ./build.sh
 	fi
 	echo "avr32-gcc not found: build the tool chain first (tools/README.md)" >&2
 	exit 1
@@ -47,6 +49,11 @@ CXX_SRC="board modem/modem modem/DStarRX modem/DStarTX modem/DMRDMORX
 DEFS="-DDV4MINI"
 [ "$DEBUG" = 1 ] && DEFS="$DEFS -DDV4MINI_DEBUG"
 [ "$JAPAN" = 1 ] && DEFS="$DEFS -DDV4MINI_JAPAN"
+[ "$VHF" = 1 ] && DEFS="$DEFS -DDV4MINI_VHF"
+if [ "$VHF" = 1 ] && [ "$JAPAN" = 1 ]; then
+	echo "VHF=1 and JAPAN=1 cannot be combined" >&2
+	exit 1
+fi
 
 rm -rf build
 mkdir -p build/modem

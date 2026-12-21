@@ -247,7 +247,9 @@ static void status(){
  transportStatusPoll();
  // Byte 14 (p[11]): dPMR space, as MMDVM_HS with dPMR.
  uint8_t p[12]={uint8_t((enabled&0x3f)|((enabled&0x40)?0x80:0)),modemHostMode(),uint8_t(m_tx),space(1),0,space(2),space(3),space(4),space(5),space(6),space(7),space(8)};emit(1,p,12);}
-#ifdef DV4MINI_JAPAN
+#if defined(DV4MINI_VHF)
+#define REGION " VHF"
+#elif defined(DV4MINI_JAPAN)
 #define REGION " Japan"
 #else
 #define REGION ""

@@ -246,8 +246,22 @@ static int sw_r0(uint32_t word, int to_tx)
  * datasheet's edge: receive channels from 431.200 MHz, transmit from
  * 431.100 MHz. Checked on the frequency actually tuned, offsets
  * included. */
+#ifdef DV4MINI_VHF
+/* 2 m board (VHF=1): the stock V01.77 firmware tunes 144-148 MHz with
+ * R1 0x021F5041 (external-inductor VCO, VCO_BIAS 3, RF divide-by-2, the
+ * same R 4 / PFD and the same N/FRAC formula as UHF), and the LO 100 kHz
+ * under the channel. Channels 144.000-148.000 MHz, as stock and MMDVM_HS
+ * (VHF1); the LO may sit 100 kHz under 144 MHz, as in stock. */
+#undef VCO_MIN_HZ
+#undef VCO_MAX_HZ
+#define VCO_MIN_HZ     143900000u
+#define VCO_MAX_HZ     148000000u
+#define TX_MIN_HZ      144000000u
+#define LO_MIN_HZ      VCO_MIN_HZ
+#else
 #define TX_MIN_HZ      431100000u
 #define LO_MIN_HZ      TX_MIN_HZ
+#endif
 #define VCO_ADJ_HZ     450000000u    /* Table 9: VCO_ADJUST 11 from here */
 
 #define R0_UART_SPI    (1u << 28)
@@ -255,6 +269,7 @@ static int sw_r0(uint32_t word, int to_tx)
 #define R0_MUX_LOCK    (2u << 29)
 
 #define R1_UHF         0x00575041u   /* stock V01.77 / MMDVM_HS: R 4, CP 1.5 mA, VCO_BIAS 10 */
+#define R1_VHF         0x021F5041u   /* stock V01.77, 144-148 MHz: R 4, CP 1.5 mA, ext. inductor, VCO_BIAS 3 */
 #define R1_VCO_ADJ_HI  (3u << 23)    /* VCO_ADJUST 11: 450-470 MHz */
 #define R5_IF_CAL      0x000024F5u
 /* R9: automatic AGC with the mixer in enhanced linearity (datasheet
@@ -274,18 +289,32 @@ static int sw_r0(uint32_t word, int to_tx)
 /* R1 for the VCO frequency (the LO in receive, the RF in transmit). */
 static uint32_t r1_for(uint32_t vco_hz)
 {
+#ifdef DV4MINI_VHF
+	(void)vco_hz;
+	return R1_VHF;
+#else
 	return R1_UHF | (vco_hz >= VCO_ADJ_HZ ? R1_VCO_ADJ_HI : 0u);
+#endif
 }
 
+#ifdef DV4MINI_VHF
+/* Satellite sub-band 145.8-146.0 MHz, refused as MMDVM_HS does (IO.h
+ * BAN1). */
+#define SAT_MIN_HZ     145800000u
+#define SAT_MAX_HZ     146000000u
+#else
 /* Satellite sub-band 435-438 MHz (ISS etc.), refused as MMDVM_HS does
- * (IO.h BAN2; its 2 m BAN1 is outside what this chip can tune). */
+ * (IO.h BAN2). The 2 m board is the VHF=1 build. */
 #define SAT_MIN_HZ     435000000u
 #define SAT_MAX_HZ     438000000u
+#endif
 /* 450 MHz is the highest 70 cm frequency any country allocates to
  * amateurs: receive and transmit channels above it are refused, although
  * the chip tunes to 471.86 MHz. The Japan build (JAPAN=1) stops at
  * 440 MHz, the top of its 430-440 MHz allocation. */
-#ifdef DV4MINI_JAPAN
+#if defined(DV4MINI_VHF)
+#define BAND_MAX_HZ    148000000u
+#elif defined(DV4MINI_JAPAN)
 #define BAND_MAX_HZ    440000000u
 #else
 #define BAND_MAX_HZ    450000000u

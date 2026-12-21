@@ -64,6 +64,20 @@ The top end is 450 MHz, the highest 70 cm frequency any country allocates
 to amateurs. **Japan:** the `-japan` firmware stops at 440 MHz instead, to
 fit the 430–440 MHz allocation there.
 
+## VHF (2 m) DV4mini — experimental
+
+This fork adds a build for the 2 m DV4mini, `dv4mini-multimode-<version>-vhf.fw2`
+(`VHF=1 firmware/build.sh`). It tunes 144.000 – 148.000 MHz with the VCO
+set-up the stock V01.77 firmware uses on that band (ADF7021 R1 `0x021F5041`:
+external-inductor VCO, VCO bias 3, RF divide-by-2) and refuses the
+145.800 – 146.000 MHz satellite sub-band, as MMDVM_HS does. The version
+string ends in `VHF`.
+
+**Flash the VHF image only on a VHF stick, and the normal image only on a
+UHF stick.** The band is not detected: the filters and PA on each board
+are built for one band. The VHF build has not been tuned on air yet: check
+receive first (MMDVMCal BER) before transmitting.
+
 ## LED
 
 | Mode | Colour |
@@ -92,6 +106,7 @@ Each [release](../../releases) has the firmware and `dv4flash` ready to run:
 |---|---|
 | `dv4mini-multimode-<version>.fw2` | the stick |
 | `dv4mini-multimode-<version>-japan.fw2` | the stick, in Japan (up to 440 MHz) |
+| `dv4mini-multimode-<version>-vhf.fw2` | the 2 m (VHF) stick, 144–148 MHz (experimental) |
 | `dv4flash-linux-armhf` | Raspberry Pi with a 32-bit OS, including Pi-Star |
 | `dv4flash-linux-aarch64` | 64-bit ARM Linux |
 | `dv4flash-linux-x86_64` | PC Linux |
