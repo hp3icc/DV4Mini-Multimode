@@ -9,8 +9,13 @@
 # Detecta la arquitectura del equipo, descarga dv4flash y el firmware de la
 # release elegida (por defecto la última), verifica los SHA256 y flashea.
 #
+# Banda automática: si el stick ya tiene este firmware, su versión dice si es
+# VHF o UHF y el script elige la variante correcta. Con el firmware original
+# o en el bootloader no se puede saber: indica --uhf o --vhf.
+#
 # Uso:
-#   ./dv4mini-update.sh                  # última versión, firmware normal
+#   ./dv4mini-update.sh                  # última versión, banda automática
+#   ./dv4mini-update.sh --uhf            # DV4mini de 70 cm (UHF, 431-450 MHz)
 #   ./dv4mini-update.sh --vhf            # DV4mini de 2 m (VHF, 144-148 MHz)
 #   ./dv4mini-update.sh --japan          # variante Japón (hasta 440 MHz)
 #   ./dv4mini-update.sh --version v1.6.6 # una versión concreta
@@ -18,7 +23,8 @@
 #   ./dv4mini-update.sh --identify       # solo mostrar qué tiene el stick
 #   ./dv4mini-update.sh -d /dev/ttyACM1  # indicar el puerto
 #   ./dv4mini-update.sh -y               # sin pedir confirmación
-#   ./dv4mini-update.sh --force          # flashear aunque la banda no coincida
+#   ./dv4mini-update.sh --uhf --force    # forzar UHF aunque el stick tenga firmware VHF
+#   ./dv4mini-update.sh --vhf --force    # forzar VHF aunque el stick tenga firmware UHF
 #   ./dv4mini-update.sh --repo MW0MWZ/DV4Mini-Multimode   # otro repositorio
 #   ./dv4mini-update.sh --stop "mmdvmhost" --start-after
 #                                        # parar ese servicio antes y arrancarlo después
@@ -31,7 +37,7 @@ REPO="${DV4_REPO:-hp3icc/DV4Mini-Multimode}"
 STOCK_SHA256="80cb4f75122be862edef8e83615687e70874df33747ba27aef9538a9a13093bd"
 WORKDIR="${DV4_WORKDIR:-${HOME:-/tmp}/dv4}"
 
-VARIANT="normal"     # normal | vhf | japan | stock
+VARIANT="auto"       # auto | normal (UHF) | vhf | japan | stock
 VERSION="latest"
 PORT=""
 ASSUME_YES=0
@@ -44,11 +50,12 @@ log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 # ---------------------------------------------------------------- argumentos
 while [ $# -gt 0 ]; do
   case "$1" in
+    --uhf)         VARIANT="normal" ;;
     --vhf)         VARIANT="vhf" ;;
     --japan)       VARIANT="japan" ;;
     --repo)        shift; REPO="${1:?falta el repositorio}" ;;
@@ -153,6 +160,52 @@ if [ "$rc" -ge 126 ]; then
   die "${FLASHER} no se puede ejecutar en este equipo (código ${rc}). Revisa la arquitectura."
 fi
 
+
+# ---------------------------------------------------------------- flasheo
+ARGS=()
+[ -n "$PORT" ] && ARGS+=(-d "$PORT")
+
+log "Estado actual del stick:"
+CURRENT="$($SUDO "./${FLASHER}" ${ARGS[@]+"${ARGS[@]}"} identify 2>&1)" || { echo "$CURRENT"; die "no se encontró el DV4mini (¿está conectado? ¿lo está usando MMDVMHost?)"; }
+echo "$CURRENT"
+
+# Banda que indica el firmware actual: vhf, uhf o vacío si no se sabe
+STICK_BAND=""
+if grep -q "MMDVM firmware" <<<"$CURRENT"; then
+  if grep -q " VHF " <<<"$CURRENT"; then STICK_BAND="vhf"
+  elif grep -q " Japan " <<<"$CURRENT"; then STICK_BAND="japan"
+  else STICK_BAND="uhf"; fi
+fi
+case "$STICK_BAND" in
+  vhf) log "Banda detectada por el firmware actual: VHF (2 m)" ;;
+  uhf) log "Banda detectada por el firmware actual: UHF (70 cm)" ;;
+  japan) log "Banda detectada por el firmware actual: UHF (70 cm), variante Japón" ;;
+  *)   log "Banda: no se puede detectar (firmware original o bootloader)" ;;
+esac
+
+if [ "$ONLY_IDENTIFY" -eq 1 ]; then exit 0; fi
+
+# Elegir la variante
+if [ "$VARIANT" = "auto" ]; then
+  case "$STICK_BAND" in
+    vhf) VARIANT="vhf" ;;
+    uhf) VARIANT="normal" ;;
+    japan) VARIANT="japan" ;;
+    *)   die "no se puede saber si este DV4mini es UHF o VHF. Vuelve a ejecutar con --uhf (70 cm) o --vhf (2 m)." ;;
+  esac
+fi
+
+# Comprobación de banda: lo elegido debe coincidir con el firmware actual
+if [ "$VARIANT" != "stock" ] && [ -n "$STICK_BAND" ] && [ "$FORCE" -eq 0 ]; then
+  if [ "$STICK_BAND" = "vhf" ] && [ "$VARIANT" != "vhf" ]; then
+    die "el stick tiene firmware VHF y elegiste UHF. Si de verdad es un DV4mini de 70 cm usa --uhf --force."
+  fi
+  if [ "$STICK_BAND" != "vhf" ] && [ "$VARIANT" = "vhf" ]; then
+    die "el stick tiene firmware UHF y elegiste --vhf. Si de verdad es un DV4mini de 2 m usa --vhf --force."
+  fi
+fi
+
+# ---------------------------------------------------------------- firmware
 if [ "$VARIANT" = "stock" ]; then
   FW="DV4mini_177.fw2"
   log "Descargando firmware original ${FW}..."
@@ -171,26 +224,6 @@ else
   mv -f "${FW}.tmp" "$FW"
 fi
 log "Descargas verificadas en ${WORKDIR}"
-
-# ---------------------------------------------------------------- flasheo
-ARGS=()
-[ -n "$PORT" ] && ARGS+=(-d "$PORT")
-
-log "Estado actual del stick:"
-CURRENT="$($SUDO "./${FLASHER}" ${ARGS[@]+"${ARGS[@]}"} identify 2>&1)" || { echo "$CURRENT"; die "no se encontró el DV4mini (¿está conectado? ¿lo está usando MMDVMHost?)"; }
-echo "$CURRENT"
-
-# Comprobación de banda: si el stick ya tiene este firmware, su versión dice si es VHF
-if [ "$VARIANT" != "stock" ] && [ "$FORCE" -eq 0 ] && grep -q "MMDVM firmware" <<<"$CURRENT"; then
-  if grep -q " VHF " <<<"$CURRENT" && [ "$VARIANT" != "vhf" ]; then
-    die "el stick tiene firmware VHF y elegiste UHF. Si es un DV4mini de 2 m usa --vhf (o --force si estás seguro)."
-  fi
-  if ! grep -q " VHF " <<<"$CURRENT" && [ "$VARIANT" = "vhf" ]; then
-    die "el stick tiene firmware UHF y elegiste --vhf. Úsalo solo en un DV4mini de 2 m (o --force si estás seguro)."
-  fi
-fi
-
-if [ "$ONLY_IDENTIFY" -eq 1 ]; then exit 0; fi
 
 if [ -n "$STOP_SERVICE" ]; then
   log "Deteniendo servicio ${STOP_SERVICE}..."
